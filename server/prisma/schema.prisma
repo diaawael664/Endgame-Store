@@ -1,0 +1,185 @@
+// Endgame Store — Prisma schema (SQLite for dev; switch `provider` to
+// "postgresql" and update DATABASE_URL to move to Postgres with no code changes).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("USER") // USER | ADMIN
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cartItems      CartItem[]
+  wishlistItems  WishlistItem[]
+  favorites      Favorite[]
+  reviews        Review[]
+  orders         Order[]
+  passwordResets PasswordResetToken[]
+}
+
+// Password-reset tokens. Only a HASH of the token is stored; the raw token is
+// emailed to the user and never persisted. Single-use, short-lived.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  slug        String         @unique
+  description String?
+  icon        String?
+  games       GameCategory[]
+}
+
+model Game {
+  id               String   @id @default(cuid())
+  title            String
+  slug             String   @unique
+  description      String
+  shortDescription String
+  coverImage       String
+  trailerUrl       String?
+  developer        String
+  publisher        String
+  releaseDate      DateTime
+  genre            String
+  platforms        String   @default("PC") // comma-separated: PC,PlayStation,Xbox,Nintendo
+  price            Float
+  discount         Int      @default(0) // percentage 0-100
+  rating           Float    @default(0)
+  reviewsCount     Int      @default(0)
+  stock            Int      @default(0)
+  isDigital        Boolean  @default(true)
+
+  // RAWG-sourced metadata (populated by `npm run enrich`)
+  backgroundImage  String? // local hero art: /images/games/<slug>/hero.webp
+  esrbRating       String? // e.g. "Mature", "Everyone 10+"
+  metacritic       Int? // 0–100
+  featured         Boolean  @default(false)
+  trending         Boolean  @default(false)
+  newRelease       Boolean  @default(false)
+  bestSeller       Boolean  @default(false)
+  flashDeal        Boolean  @default(false)
+  minRequirements  String? // JSON string
+  recRequirements  String? // JSON string
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  screenshots   Screenshot[]
+  categories    GameCategory[]
+  reviews       Review[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  favorites     Favorite[]
+  orderItems    OrderItem[]
+
+  @@index([genre])
+  @@index([featured])
+  @@index([trending])
+  @@index([flashDeal])
+}
+
+// Explicit many-to-many join so we can query counts and cascade cleanly.
+model GameCategory {
+  gameId     String
+  categoryId String
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, categoryId])
+  @@index([categoryId])
+}
+
+model Screenshot {
+  id     String @id @default(cuid())
+  url    String
+  gameId String
+  game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String
+  userId    String
+  gameId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, gameId])
+}
+
+model CartItem {
+  id       String @id @default(cuid())
+  userId   String
+  gameId   String
+  quantity Int    @default(1)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  gameId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  gameId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  userId    String
+  total     Float
+  status    String      @default("PENDING") // PENDING | PAID | COMPLETED | CANCELLED
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id       String @id @default(cuid())
+  orderId  String
+  gameId   String
+  title    String
+  price    Float
+  quantity Int    @default(1)
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game     Game   @relation(fields: [gameId], references: [id])
+}

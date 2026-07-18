@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background-color: #000;
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Visible focus ring for keyboard users on every interactive element
+     (mouse clicks don't trigger :focus-visible, so it stays clean). */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #fb3d68;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  /* .font-podium and .font-inter are generated from tailwind.config.js (fontFamily) */
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-up {
+    opacity: 0;
+    animation: fade-up 0.8s ease-out forwards;
+  }
+
+  /* Diagonal light sweep — used on the featured sale badge. */
+  @keyframes shine {
+    0% {
+      transform: translateX(-160%) skewX(-20deg);
+    }
+    55%,
+    100% {
+      transform: translateX(320%) skewX(-20deg);
+    }
+  }
+  .shine-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .shine-sweep::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    animation: shine 3s ease-in-out infinite;
+  }
+
+  @keyframes deal-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgba(225, 29, 72, 0);
+    }
+  }
+  .animate-deal-pulse {
+    animation: deal-pulse 2.2s ease-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-up {
+      opacity: 1;
+      animation: none;
+    }
+    .shine-sweep::after,
+    .animate-deal-pulse {
+      animation: none;
+    }
+  }
+}

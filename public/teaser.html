@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coming Soon — Cinematic Teaser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;800&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ============================================================
+         SWAP THESE to reuse the teaser for any game.
+         (Text/date/loop also live in the CONFIG object in <script>.)
+         ============================================================ */
+      :root {
+        --accent-1: #8b5cf6; /* violet */
+        --accent-2: #22d3ee; /* cyan   */
+        --accent-3: #e11d48; /* rose   */
+        --glow: #6d5cff; /* core volumetric glow color */
+
+        /* Timeline (seconds) — when each beat begins */
+        --t-title: 3.1s;
+        --t-sub: 4.2s;
+        --t-date: 5.8s;
+        --t-cta: 7.4s;
+        --t-total: 12s;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        background: #000;
+        height: 100%;
+        overflow: hidden;
+        font-family: 'Inter', system-ui, sans-serif;
+      }
+
+      /* Stage keeps a cinematic 16:9 and fills its container */
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+      }
+
+      /* Everything that gets the slow "camera" push-in */
+      .world {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        transform: scale(1.04);
+      }
+      .stage.play .world {
+        animation: pushIn var(--t-total) ease-out forwards;
+      }
+      @keyframes pushIn {
+        0% {
+          transform: scale(1);
+        }
+        100% {
+          transform: scale(1.14);
+        }
+      }
+
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Core volumetric glow behind the title */
+      .core {
+        position: absolute;
+        width: 40vmin;
+        height: 40vmin;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--glow) 0%, transparent 68%);
+        filter: blur(20px);
+        opacity: 0;
+        mix-blend-mode: screen;
+      }
+      .stage.play .core {
+        animation: coreBuild var(--t-total) ease-out forwards;
+      }
+      @keyframes coreBuild {
+        0% {
+          opacity: 0;
+          transform: scale(0.4);
+        }
+        22% {
+          opacity: 0.7;
+          transform: scale(0.85);
+        }
+        26% {
+          opacity: 1;
+          transform: scale(1.35);
+        } /* bloom on title hit */
+        40% {
+          opacity: 0.5;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0.42;
+          transform: scale(1.1);
+        }
+      }
+
+      .center {
+        position: relative;
+        text-align: center;
+        padding: 0 6vw;
+      }
+
+      /* ---------- Title with chromatic aberration ---------- */
+      .title {
+        position: relative;
+        font-family: 'Anton', sans-serif;
+        text-transform: uppercase;
+        color: #fff;
+        font-size: clamp(2.6rem, 11vmin, 12rem);
+        line-height: 0.92;
+        letter-spacing: 0.02em;
+        opacity: 0;
+      }
+      .title span {
+        display: block;
+      }
+      /* RGB split layers */
+      .title::before,
+      .title::after {
+        content: attr(data-text);
+        position: absolute;
+        inset: 0;
+        white-space: pre;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+      .title::before {
+        color: #ff2f6d;
+      }
+      .title::after {
+        color: #22e0ff;
+      }
+      .stage.play .title {
+        animation: titleIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--t-title) forwards;
+      }
+      .stage.play .title::before {
+        animation: abbLeft 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--t-title) forwards;
+      }
+      .stage.play .title::after {
+        animation: abbRight 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--t-title) forwards;
+      }
+      @keyframes titleIn {
+        0% {
+          opacity: 0;
+          filter: blur(26px);
+          transform: scale(1.22);
+          letter-spacing: 0.5em;
+        }
+        60% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 1;
+          filter: blur(0);
+          transform: scale(1);
+          letter-spacing: 0.02em;
+        }
+      }
+      @keyframes abbLeft {
+        0% {
+          transform: translate(-22px, 0);
+          opacity: 0.9;
+        }
+        100% {
+          transform: translate(-1px, 0);
+          opacity: 0;
+        }
+      }
+      @keyframes abbRight {
+        0% {
+          transform: translate(22px, 0);
+          opacity: 0.9;
+        }
+        100% {
+          transform: translate(1px, 0);
+          opacity: 0;
+        }
+      }
+
+      .kicker {
+        font-family: 'Archivo', sans-serif;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6em;
+        font-size: clamp(0.6rem, 1.6vmin, 1rem);
+        color: rgba(255, 255, 255, 0.6);
+        margin-bottom: 3vmin;
+        opacity: 0;
+      }
+      .stage.play .kicker {
+        animation: fadeUp 1s ease-out calc(var(--t-title) - 0.5s) forwards;
+      }
+
+      .subtitle {
+        margin-top: 2.4vmin;
+        font-family: 'Archivo', sans-serif;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        font-size: clamp(0.7rem, 2vmin, 1.3rem);
+        background: linear-gradient(100deg, var(--accent-1), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        opacity: 0;
+      }
+      .stage.play .subtitle {
+        animation: fadeUp 1s ease-out var(--t-sub) forwards;
+      }
+
+      .date {
+        margin-top: 4.5vmin;
+        font-family: 'Anton', sans-serif;
+        letter-spacing: 0.14em;
+        font-size: clamp(1.1rem, 3.4vmin, 2.4rem);
+        color: #fff;
+        opacity: 0;
+      }
+      .date small {
+        display: block;
+        font-family: 'Archivo', sans-serif;
+        font-weight: 600;
+        font-size: 0.42em;
+        letter-spacing: 0.5em;
+        color: rgba(255, 255, 255, 0.5);
+        margin-bottom: 1.2vmin;
+      }
+      .stage.play .date {
+        animation: fadeUp 1.1s ease-out var(--t-date) forwards;
+      }
+
+      .cta {
+        margin-top: 5vmin;
+        display: inline-block;
+        font-family: 'Archivo', sans-serif;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.24em;
+        font-size: clamp(0.6rem, 1.7vmin, 1rem);
+        color: #fff;
+        padding: 1.1em 2.2em;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+      }
+      .cta b {
+        background: linear-gradient(100deg, var(--accent-1), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .stage.play .cta {
+        animation:
+          fadeUp 1s ease-out var(--t-cta) forwards,
+          ctaGlow 2.6s ease-in-out calc(var(--t-cta) + 1s) infinite;
+      }
+      @keyframes ctaGlow {
+        0%,
+        100% {
+          box-shadow: 0 0 0 rgba(139, 92, 246, 0);
+        }
+        50% {
+          box-shadow: 0 0 34px rgba(139, 92, 246, 0.5);
+        }
+      }
+
+      @keyframes fadeUp {
+        0% {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ---------- Cinematic overlays ---------- */
+      .letterbox {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 9%;
+        background: #000;
+        z-index: 6;
+      }
+      .letterbox.top {
+        top: 0;
+      }
+      .letterbox.bottom {
+        bottom: 0;
+      }
+
+      .vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.85) 100%);
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.09;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        animation: grainShift 0.5s steps(2) infinite;
+      }
+      @keyframes grainShift {
+        0% {
+          transform: translate(0, 0);
+        }
+        100% {
+          transform: translate(-6px, 4px);
+        }
+      }
+
+      /* Initial fade-from-black + loop fade */
+      .fade {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        background: #000;
+        pointer-events: none;
+        opacity: 1;
+      }
+      .stage.play .fade {
+        animation: fadeInOut var(--t-total) ease-in-out forwards;
+      }
+      @keyframes fadeInOut {
+        0% {
+          opacity: 1;
+        }
+        6% {
+          opacity: 0;
+        }
+        94% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      /* ---------- Replay control ---------- */
+      .replay {
+        position: absolute;
+        z-index: 8;
+        right: 3.5%;
+        bottom: 12%;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6em;
+        font-family: 'Archivo', sans-serif;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        font-size: 0.72rem;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        padding: 0.7em 1.2em;
+        border-radius: 999px;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.4s, background 0.2s;
+      }
+      .replay.show {
+        opacity: 0.85;
+      }
+      .replay:hover {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .replay svg {
+        width: 1em;
+        height: 1em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <div class="world">
+        <canvas id="fx"></canvas>
+        <div class="core"></div>
+        <div class="center">
+          <div class="kicker" id="kicker">An Endgame Exclusive</div>
+          <h1 class="title" id="title" data-text=""></h1>
+          <div class="subtitle" id="subtitle">The saga begins</div>
+          <div class="date" id="date"><small>Coming</small><span id="dateText">Winter 2026</span></div>
+          <div class="cta" id="cta">Pre-order now on <b id="store">Endgame</b></div>
+        </div>
+      </div>
+
+      <div class="letterbox top"></div>
+      <div class="letterbox bottom"></div>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div class="fade"></div>
+
+      <button class="replay" id="replay" aria-label="Replay teaser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        Replay
+      </button>
+    </div>
+
+    <script>
+      // ============================================================
+      //  CONFIG — the only things you normally need to change.
+      // ============================================================
+      const CONFIG = {
+        kicker: 'An Endgame Exclusive',
+        title: 'NOVA\nPROTOCOL', // use \n for a line break
+        subtitle: 'The saga begins',
+        dateLabel: 'Coming',
+        date: 'Winter 2026',
+        store: 'Endgame',
+        loop: true, // auto-replay when finished
+      }
+
+      // Apply config text
+      const $ = (id) => document.getElementById(id)
+      $('kicker').textContent = CONFIG.kicker
+      $('subtitle').textContent = CONFIG.subtitle
+      $('date').querySelector('small').textContent = CONFIG.dateLabel
+      $('dateText').textContent = CONFIG.date
+      $('store').textContent = CONFIG.store
+      const titleEl = $('title')
+      titleEl.dataset.text = CONFIG.title
+      titleEl.innerHTML = CONFIG.title
+        .split('\n')
+        .map((l) => `<span>${l}</span>`)
+        .join('')
+
+      // ---------- Particle field (canvas) ----------
+      const canvas = $('fx')
+      const ctx = canvas.getContext('2d')
+      let W, H, DPR, particles, startTime
+      const TOTAL_MS =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-total')) * 1000
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2)
+        W = canvas.clientWidth
+        H = canvas.clientHeight
+        canvas.width = W * DPR
+        canvas.height = H * DPR
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
+      }
+
+      function seed() {
+        const n = Math.round((W * H) / 5200) // density scales with size
+        particles = Array.from({ length: Math.max(120, Math.min(n, 460)) }, () => spawn())
+      }
+      function spawn() {
+        const ang = Math.random() * Math.PI * 2
+        const rad = Math.max(W, H) * (0.35 + Math.random() * 0.5)
+        return {
+          a: ang,
+          r: rad,
+          speed: 0.12 + Math.random() * 0.5,
+          size: 0.6 + Math.random() * 1.8,
+          hue: Math.random(),
+          tw: Math.random() * Math.PI * 2,
+        }
+      }
+
+      const COLORS = ['#8b5cf6', '#22d3ee', '#e11d48', '#ffffff']
+
+      function render(now) {
+        if (!startTime) startTime = now
+        const t = (now - startTime) / 1000
+        const elapsed = now - startTime
+        const build = Math.min(1, t / 3) // 0→1 over first 3s
+        const bloom = Math.max(0, 1 - Math.abs(t - 3.1) / 0.5) // spike at title hit
+
+        ctx.clearRect(0, 0, W, H)
+        ctx.globalCompositeOperation = 'lighter'
+        const cx = W / 2,
+          cy = H / 2
+
+        for (const p of particles) {
+          // stream inward, then respawn at the rim
+          p.r -= p.speed * (0.6 + build * 2.2)
+          p.a += 0.0009 * (1 + build)
+          if (p.r < 6) Object.assign(p, spawn())
+
+          const x = cx + Math.cos(p.a) * p.r
+          const y = cy + Math.sin(p.a) * p.r
+          const near = 1 - Math.min(1, p.r / (Math.max(W, H) * 0.6))
+          const twinkle = 0.6 + 0.4 * Math.sin((p.tw += 0.05))
+          const alpha = (0.15 + near * 0.85) * build * twinkle
+
+          ctx.fillStyle = COLORS[Math.floor(p.hue * COLORS.length)]
+          ctx.globalAlpha = Math.min(1, alpha)
+          const s = p.size * (0.8 + near * 1.8) * (1 + bloom * 1.5)
+          ctx.beginPath()
+          ctx.arc(x, y, s, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        // central additive bloom
+        ctx.globalAlpha = 0.5 * build + bloom
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * (0.12 + bloom * 0.12))
+        g.addColorStop(0, 'rgba(120,100,255,0.9)')
+        g.addColorStop(1, 'rgba(120,100,255,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, W, H)
+
+        ctx.globalAlpha = 1
+        ctx.globalCompositeOperation = 'source-over'
+
+        // show replay control once the CTA is up
+        if (elapsed > TOTAL_MS * 0.7) replay.classList.add('show')
+
+        requestAnimationFrame(render)
+      }
+
+      // ---------- Orchestration ----------
+      const stage = $('stage')
+      const replay = $('replay')
+      let loopTimer
+
+      function play() {
+        clearTimeout(loopTimer)
+        replay.classList.remove('show')
+        // restart CSS animations
+        stage.classList.remove('play')
+        void stage.offsetWidth // force reflow
+        stage.classList.add('play')
+        // restart particles
+        startTime = 0
+        if (CONFIG.loop) loopTimer = setTimeout(play, TOTAL_MS)
+      }
+
+      replay.addEventListener('click', play)
+      window.addEventListener('resize', () => {
+        resize()
+        seed()
+      })
+
+      resize()
+      seed()
+      requestAnimationFrame(render)
+      // slight delay so fonts settle before the first reveal
+      setTimeout(play, 200)
+    </script>
+  </body>
+</html>
